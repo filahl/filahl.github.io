@@ -1,1 +1,131 @@
+<!doctype html>
+<html lang="cs" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Prohlížeč dokumentů</title>
+  <!-- Přísná CSP: aplikace nemůže nic odeslat ani načíst z cizích serverů. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Offline prohlížeč PDF, DOCX, PPTX, XLSX, textu a obrázků. Vše se zpracuje v zařízení.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dokumenty">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme-init.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
 
+<!-- Sprite ikon -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4l4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M14 3v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0l-4.5-4.5M12 16l4.5-4.5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+
+<!-- Horní lišta (jen při otevřeném souboru) -->
+<header id="topbar" hidden>
+  <button class="icon-btn" id="btn-close" type="button" aria-label="Zavřít soubor" title="Zavřít (Esc)">
+    <svg><use href="#i-x"/></svg>
+  </button>
+  <div class="title-wrap">
+    <div id="file-name" class="file-name"></div>
+    <div id="file-meta" class="file-meta"></div>
+  </div>
+  <button class="icon-btn" id="btn-invert" type="button" aria-label="Noční režim dokumentu" aria-pressed="false" title="Noční režim dokumentu (N)" hidden>
+    <svg><use href="#i-moon"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-share" type="button" aria-label="Sdílet nebo stáhnout soubor" title="Sdílet / stáhnout">
+    <svg><use href="#i-share"/></svg>
+  </button>
+  <button class="icon-btn" id="btn-open" type="button" aria-label="Otevřít jiný soubor" title="Otevřít jiný soubor (O)">
+    <svg><use href="#i-folder"/></svg>
+  </button>
+</header>
+
+<!-- Úvodní obrazovka -->
+<main id="home">
+  <div class="home-inner">
+    <button class="icon-btn theme-btn" id="btn-theme" type="button" aria-label="Přepnout světlý/tmavý vzhled" title="Vzhled">
+      <svg><use href="#i-sun"/></svg>
+    </button>
+
+    <div class="logo" aria-hidden="true"><svg><use href="#i-file"/></svg></div>
+    <h1>Prohlížeč dokumentů</h1>
+    <p class="lead">Otevře PDF, Word, PowerPoint, Excel, text, Markdown i obrázky. Všechno se zpracuje přímo ve vašem zařízení.</p>
+
+    <label class="pick" id="dropzone" for="picker" tabindex="0" role="button" aria-label="Vybrat soubor">
+      <svg class="pick-ic"><use href="#i-upload"/></svg>
+      <span class="pick-title">Vybrat soubor</span>
+      <span class="pick-sub">nebo ho přetáhněte sem</span>
+    </label>
+    <input id="picker" class="sr-only" type="file" tabindex="-1"
+           accept=".pdf,.docx,.docm,.pptx,.pptm,.ppsx,.xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.txt,.log,.json,.xml,.yml,.yaml,.md,.markdown,.png,.jpg,.jpeg,.gif,.webp,.svg,.avif,.bmp,.heic,.heif,.doc,.ppt,.rtf,.odt,.odp,image/*,application/pdf">
+
+    <ul class="chips" aria-label="Podporované formáty">
+      <li>PDF</li><li>DOCX</li><li>PPTX</li><li>XLSX</li><li>CSV</li><li>TXT</li><li>MD</li><li>Obrázky</li>
+    </ul>
+
+    <p class="privacy">
+      <svg><use href="#i-lock"/></svg>
+      Soubory se nikam neodesílají ani neukládají. Žádné reklamy, trackery ani analytika.
+    </p>
+
+    <div class="home-actions">
+      <button class="btn" id="btn-install" type="button" hidden>Nainstalovat aplikaci</button>
+      <p class="hint" id="ios-hint" hidden>Instalace na iPhonu / iPadu: v Safari klepněte na <b>Sdílet</b> a poté <b>Přidat na plochu</b>.</p>
+      <p class="status" id="offline-status" hidden>Aplikace je připravena i bez internetu.</p>
+    </div>
+  </div>
+</main>
+
+<!-- Zobrazení dokumentu -->
+<main id="viewer" hidden>
+  <div id="stage" tabindex="-1" aria-live="off"></div>
+  <div id="loading" class="loading" hidden role="status">
+    <div class="spinner" aria-hidden="true"></div>
+    <div id="loading-text">Načítám…</div>
+  </div>
+</main>
+
+<!-- Dolní ovládání -->
+<footer id="toolbar" hidden>
+  <div class="grp" id="pager">
+    <button class="icon-btn" id="btn-prev" type="button" aria-label="Předchozí stránka" title="Předchozí (←)"><svg><use href="#i-prev"/></svg></button>
+    <div class="page-ind">
+      <input id="page-input" type="text" inputmode="numeric" pattern="[0-9]*" aria-label="Číslo stránky" value="1">
+      <span id="page-total">/ 1</span>
+    </div>
+    <button class="icon-btn" id="btn-next" type="button" aria-label="Další stránka" title="Další (→)"><svg><use href="#i-next"/></svg></button>
+  </div>
+  <div class="grp" id="zoomer">
+    <button class="icon-btn" id="btn-zoom-out" type="button" aria-label="Oddálit" title="Oddálit (−)"><svg><use href="#i-minus"/></svg></button>
+    <button class="zoom-val" id="btn-zoom-fit" type="button" aria-label="Přizpůsobit šířce" title="Přizpůsobit šířce (0)">100 %</button>
+    <button class="icon-btn" id="btn-zoom-in" type="button" aria-label="Přiblížit" title="Přiblížit (+)"><svg><use href="#i-plus"/></svg></button>
+  </div>
+</footer>
+
+<div id="dropveil" hidden><div>Pusťte soubor pro otevření</div></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript><p style="padding:2rem;color:#fff">Aplikace vyžaduje JavaScript.</p></noscript>
+</body>
+</html>
