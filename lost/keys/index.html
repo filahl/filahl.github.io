@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Našli jste moje klíče</title>
+<style>
+:root{--bg:#fafafa;--ink:#111;--muted:#777;--line:#e4e4e4;--btn:#111;--btn-ink:#fff;--hover:#f1f1f1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e0e;--ink:#f5f5f5;--muted:#8a8a8a;--line:#262626;--btn:#f5f5f5;--btn-ink:#111;--hover:#181818;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{
+  min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+  padding:calc(40px + env(safe-area-inset-top,0px)) 28px calc(40px + env(safe-area-inset-bottom,0px));
+  background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;line-height:1.5;
+}
+main{width:100%;max-width:360px}
+svg{display:block;flex:none}
+.key{width:28px;height:28px;margin-bottom:28px}
+h1{font-size:1.9rem;line-height:1.15;letter-spacing:-.02em;font-weight:600}
+.lead{margin-top:12px;color:var(--muted);font-size:1.02rem}
+
+.btn{
+  display:block;text-align:center;text-decoration:none;margin-top:36px;
+  padding:16px;border-radius:12px;font-size:1rem;font-weight:500;
+  background:var(--btn);color:var(--btn-ink);transition:opacity .15s;
+}
+.btn:active{opacity:.7}
+.btn small{display:block;font-weight:400;font-size:.82rem;opacity:.65;margin-top:1px}
+
+.list{margin-top:20px;border-top:1px solid var(--line)}
+.row{
+  display:flex;align-items:center;gap:14px;width:100%;
+  padding:16px 4px;border:0;border-bottom:1px solid var(--line);background:none;
+  color:var(--ink);text-decoration:none;font:inherit;font-size:1rem;text-align:left;cursor:pointer;
+  transition:background .15s;
+}
+.row:hover{background:var(--hover)}
+.row .ico{width:20px;height:20px;color:var(--muted)}
+.row .ico.brand{color:inherit}
+.row .txt{flex:1}
+.row .txt small{display:block;color:var(--muted);font-size:.85rem}
+.row .go{width:16px;height:16px;color:var(--muted)}
+
+.status{min-height:1.3em;margin-top:10px;font-size:.88rem;color:var(--muted)}
+.info{margin-top:36px}
+.info h2{font-size:1rem;font-weight:600}
+.info p{margin-top:6px;color:var(--muted);font-size:.95rem}
+.info + .info{margin-top:24px}
+.foot{margin-top:40px;font-size:.8rem;color:var(--muted)}
+.hidden{display:none!important}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m17 6 3 3"/><path d="m14.5 8.5 2.5 2.5"/></svg>
+
+  <h1>Tyhle klíče někomu patří.</h1>
+  <p class="lead" id="lead">Děkuju, že jste je našli. Ozvěte se mi prosím, ať se k nim dostanu zpátky.</p>
+
+  <a class="btn" id="call" href="#">Zavolat<small id="phoneLabel"></small></a>
+
+  <div class="list">
+    <a class="row" id="sms" href="#">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="txt">Napsat SMS</span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+    <a class="row" id="wa" href="#" target="_blank" rel="noopener">
+      <svg class="ico brand" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+      <span class="txt">WhatsApp<small>Můžete poslat i fotku</small></span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+    <a class="row" id="ig" href="#" target="_blank" rel="noopener">
+      <svg class="ico brand" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".3" stop-color="#fa7e1e"/><stop offset=".55" stop-color="#d62976"/><stop offset=".8" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><path fill="url(#igg)" d="M12 0C8.74 0 8.333.015 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.131 5.775.072 7.053.012 8.333 0 8.74 0 12s.015 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126.667.666 1.336 1.079 2.126 1.384.766.296 1.636.499 2.913.558C8.333 23.988 8.74 24 12 24s3.667-.015 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.718 2.126-1.384.666-.667 1.079-1.335 1.384-2.126.296-.765.499-1.636.558-2.913.06-1.28.072-1.687.072-4.947s-.015-3.667-.072-4.947c-.06-1.277-.262-2.149-.558-2.913-.306-.789-.718-1.459-1.384-2.126C21.319 1.347 20.651.935 19.86.63c-.765-.297-1.636-.499-2.913-.558C15.667.012 15.26 0 12 0zm0 2.16c3.203 0 3.585.016 4.85.071 1.17.055 1.805.249 2.227.415.562.217.96.477 1.382.896.419.42.679.819.896 1.381.164.422.36 1.057.413 2.227.057 1.266.07 1.646.07 4.85s-.015 3.585-.074 4.85c-.061 1.17-.256 1.805-.421 2.227-.224.562-.479.96-.899 1.382-.419.419-.824.679-1.38.896-.42.164-1.065.36-2.235.413-1.274.057-1.649.07-4.859.07-3.211 0-3.586-.015-4.859-.074-1.171-.061-1.816-.256-2.236-.421-.569-.224-.96-.479-1.379-.899-.421-.419-.69-.824-.9-1.38-.165-.42-.359-1.065-.42-2.235-.045-1.26-.061-1.649-.061-4.844 0-3.196.016-3.586.061-4.861.061-1.17.255-1.814.42-2.234.21-.57.479-.96.9-1.381.419-.419.81-.689 1.379-.898.42-.166 1.051-.361 2.221-.421 1.275-.045 1.65-.06 4.859-.06l.045.03zm0 3.678c-3.405 0-6.162 2.76-6.162 6.162 0 3.405 2.76 6.162 6.162 6.162 3.405 0 6.162-2.76 6.162-6.162 0-3.405-2.76-6.162-6.162-6.162zM12 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm7.846-10.405c0 .795-.646 1.44-1.44 1.44-.795 0-1.44-.646-1.44-1.44 0-.794.646-1.439 1.44-1.439.793-.001 1.44.645 1.44 1.439z"/></svg>
+      <span class="txt">Instagram<small>Napište mi zprávu</small></span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+    <a class="row" id="mail" href="#">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      <span class="txt">E-mail</span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+    <button class="row" id="geo" type="button">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span class="txt">Poslat polohu klíčů<small>Sdílí se jen po vašem potvrzení</small></span>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <section class="info">
+    <h2>Odměna</h2>
+    <p id="reward">Za vrácení se samozřejmě odvděčím.</p>
+  </section>
+  <section class="info">
+    <h2>Nemůžeme se hned potkat?</h2>
+    <p>Nechte klíče na třeba v obchodě a dejte mi vědět kde.</p>
+  </section>
+
+  </main>
+
+<script>
+
+const CONFIG = {
+  phone: "+420774040444",          // s předvolbou, bez mezer
+  phoneDisplay: "+420 774 040 444",
+  email: "7fil1p@seznam.cz",         // prázdné = e-mail se nezobrazí
+  whatsapp: "420774040444",        // bez +, prázdné = WhatsApp se nezobrazí
+  instagram: "001kmh",          // uživatelské jméno bez @, prázdné = Instagram se nezobrazí
+  reward: ""                       // např. "Za vrácení dávám 500 Kč." (prázdné = výchozí text)
+};
+
+const $ = id => document.getElementById(id);
+const msg = "Dobrý den, našel/našla jsem vaše klíče.";
+
+$("call").href = "tel:" + CONFIG.phone;
+$("phoneLabel").textContent = CONFIG.phoneDisplay;
+$("sms").href = "sms:" + CONFIG.phone + "?&body=" + encodeURIComponent(msg);
+
+if (CONFIG.email) $("mail").href = "mailto:" + CONFIG.email + "?subject=" + encodeURIComponent("Našel jsem vaše klíče") + "&body=" + encodeURIComponent(msg);
+else $("mail").classList.add("hidden");
+
+if (CONFIG.whatsapp) $("wa").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(msg);
+else $("wa").classList.add("hidden");
+
+if (CONFIG.instagram) $("ig").href = "https://ig.me/m/" + CONFIG.instagram;
+else $("ig").classList.add("hidden");
+
+if (CONFIG.reward) $("reward").textContent = CONFIG.reward;
+
+$("geo").addEventListener("click", () => {
+  const st = $("status");
+  if (!navigator.geolocation) { st.textContent = "Poloha není dostupná. Použijte prosím hovor nebo SMS."; return; }
+  st.textContent = "Zjišťuju polohu…";
+  navigator.geolocation.getCurrentPosition(p => {
+    const url = "https://maps.google.com/?q=" + p.coords.latitude.toFixed(6) + "," + p.coords.longitude.toFixed(6);
+    st.textContent = "Otevírám zprávu s polohou.";
+    location.href = "sms:" + CONFIG.phone + "?&body=" + encodeURIComponent(msg + " Jsou tady: " + url);
+  }, () => { st.textContent = "Polohu se nepodařilo získat. Napište nebo zavolejte prosím přímo."; },
+  { enableHighAccuracy: true, timeout: 12000 });
+});
+</script>
+</body>
+</html>
