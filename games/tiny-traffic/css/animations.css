@@ -1,0 +1,29 @@
+/* Tiny Traffic — keyframes & motion */
+@keyframes chipPop { 0% { transform: scale(1); } 30% { transform: scale(1.22); background: var(--accent); color: var(--accent-ink); } 100% { transform: scale(1); } }
+@keyframes timerPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.1); } }
+@keyframes armedPulse { from { background: rgba(245,185,66,.04); } to { background: rgba(245,185,66,.22); } }
+@keyframes urgentPulse { from { box-shadow: 0 0 0 0 rgba(240,93,94,.0); } to { box-shadow: 0 0 0 4px rgba(240,93,94,.35); } }
+@keyframes dangerShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+@keyframes ringPulse { 0% { box-shadow: 0 0 0 0 rgba(245,185,66,.5); } 100% { box-shadow: 0 0 0 22px rgba(245,185,66,0); } }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes recordPop { 0% { transform: scale(0) rotate(-10deg); opacity: 0; } 60% { transform: scale(1.25) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+@keyframes recordShine { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,185,66,.55); } 50% { box-shadow: 0 0 26px 6px rgba(245,185,66,.55); } }
+@keyframes starPop { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.35) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes carDrive { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+@keyframes lightBlink { 0%, 45% { fill: #52D273; } 55%, 100% { fill: #F05D5E; } }
+
+.btn.pulse { animation: ringPulse 1.9s ease-out infinite; }
+.bump { animation: bump .28s var(--ease); }
+.logo-car { animation: carDrive 1.6s ease-in-out infinite; transform-box: fill-box; }
+.logo-light { animation: lightBlink 4s steps(1) infinite; }
+.screen.active .col > * { animation: riseIn .5s var(--ease) both; }
+.screen.active .col > *:nth-child(2) { animation-delay: .04s; } .screen.active .col > *:nth-child(3) { animation-delay: .08s; }
+.screen.active .col > *:nth-child(4) { animation-delay: .12s; } .screen.active .col > *:nth-child(5) { animation-delay: .16s; }
+.screen.active .col > *:nth-child(6) { animation-delay: .2s; } .screen.active .col > *:nth-child(7) { animation-delay: .24s; }
+.screen.active .col > *:nth-child(8) { animation-delay: .28s; } .screen.active .col > *:nth-child(9) { animation-delay: .32s; }
+.record:not(.hidden) { animation: recordPop .7s var(--ease) both .5s, recordShine 1.6s ease-in-out infinite 1.2s; }
+.stars span.on { animation: starPop .5s var(--ease) both; } .stars span:nth-child(2).on { animation-delay: .25s; } .stars span:nth-child(3).on { animation-delay: .5s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
