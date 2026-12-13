@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>a black hole in ASCII</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{display:grid;place-items:center}
+#stage{position:relative;width:min(100vw,calc(100dvh * 16 / 9));aspect-ratio:16 / 9;container-type:size;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;
+  background:radial-gradient(ellipse at 50% 50%,#05060d 0%,#010207 70%,#000 100%)}
+#stage.drag{cursor:grabbing}
+#stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#glow{filter:blur(1.4cqw);opacity:.85;mix-blend-mode:screen}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="main"></canvas><canvas id="glow"></canvas></div>
+<script id="src">
+// ============================================================
+//  GARGANTUA: a real-time black hole, ray-traced into text.
+//  Every character is one light ray, bent by Schwarzschild
+//  gravity (rs = 1) until it hits the glowing disk or escapes
+//  to the stars. Drag to orbit, wheel to zoom.
+// ============================================================
+
+// ===== make it yours =====
+const TITLE = "001kmh";
+const SHOW_HUD = false;                 // the small caption in the corner
+const START_COLS = 150;                // starting resolution; adapts to your machine
+const COLS_MIN = 150, COLS_MAX = 210;
+const RAMP = " .`',:;-~=+*xvo%&#W@";        // dark to bright
+const NEB = " .`'':,;";                       // the faint characters used for nebula dust
+const FONT = 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace';
+
+// ===== the physics (the Schwarzschild radius is 1) =====
+const R_ISCO = 3.0;                    // inner edge of the disk
+const R_DISK = 13.0;                   // outer edge of the disk
+const R_CAM = 23;                      // camera distance
+const TAN_Y = Math.tan(21 * Math.PI / 180);   // half field of view
+const EXPOSURE = 1.5;
+const MAX_STEPS = 150;
+const FAR2 = (R_DISK * 1.25) * (R_DISK * 1.25);   // rays passing farther than this skip the integration
+
+// ===== small helpers =====
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
+const GLYPHS = RAMP.split(""), NEBG = NEB.split("");
+
+// ===== colour of hot gas: dim red, orange, yellow, white, blue-white =====
+let HR = 0, HG = 0, HB = 0;
+function heat(T) {
+  HR = clamp(T * 1.9);
+  HG = clamp((T - 0.22) * 1.3);
+  HB = clamp((T - 0.62) * 1.25);
+  if (T > 1.8) HR -= Math.min(0.4, (T - 1.8) * 0.35);
+}
+
+// ===== the sky behind the hole: a milky way, nebula and stars =====
+let NR = 0, NG = 0, NB = 0, STB = 0, STR = 1, STG = 1, STBL = 1;
+function hash2(u, v) {
+  let h = Math.imul(u, 374761393) + Math.imul(v, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function background(dx, dy, dz, tr) {
+  const s = dx * 0.31 + dy * 0.89 + dz * 0.33, band = Math.exp(-s * s * 9);
+  const tex = 0.5 + 0.5 * Math.sin(dx * 11 + 2.5 * Math.sin(dz * 7 + dy * 5)) * Math.cos(dz * 9 + dy * 6);
+  const nb = (0.012 + band * (0.05 + 0.2 * tex * tex)) * tr;
+  const q = 0.5 + 0.5 * Math.sin(dx * 5 + dy * 3 + dz * 4), warm = Math.max(0, tex - 0.62) * 2;
+  NR = (0.45 - 0.25 * q + 0.5 * warm) * nb; NG = (0.3 + 0.35 * q - 0.1 * warm) * nb; NB = (0.9 - 0.1 * warm) * nb;
+  const lon = Math.atan2(dz, dx);                          // stars live on a fixed grid of the sky
+  const U = Math.floor((lon * 0.15915494 + 0.5) * 1000), V = Math.floor((dy * 0.5 + 0.5) * 500);
+  const h = hash2(U, V), thr = 0.016 + 0.04 * band;
+  if (h < thr && tr > 0.1) {
+    const b = Math.pow(1 - h / thr, 1.6) * (0.78 + 0.22 * Math.sin(T * 2.7 + h * 900));
+    const w = (h * 977) % 1;
+    STB = b * tr; STR = lerp(1, 0.72, w); STG = lerp(0.86, 0.86, w); STBL = lerp(0.7, 1, w);
+  } else STB = 0;
+}
+
+// ===== one light ray =====
+let SR = 0, SG = 0, SB = 0, T = 0, REVEAL = R_DISK;
+function shade(px, py, pz, dx, dy, dz) {
+  let cr = 0, cg = 0, cb = 0, tr = 1, escaped = true;
+  let x = px, y = py, z = pz, vx = dx, vy = dy, vz = dz;
+  // |pos x dir|^2 is the squared impact parameter and stays constant along the ray
+  const hx = py * dz - pz * dy, hy = pz * dx - px * dz, hz = px * dy - py * dx, h2 = hx * hx + hy * hy + hz * hz;
+  if (h2 > FAR2) {
+    // far from the hole: a single weak-field deflection of about 2/b radians is enough
+    const dot = px * dx + py * dy + pz * dz;
+    vx -= 2 * (px - dot * dx) / h2; vy -= 2 * (py - dot * dy) / h2; vz -= 2 * (pz - dot * dz) / h2;
+    const n = 1 / Math.sqrt(vx * vx + vy * vy + vz * vz);
+    vx *= n; vy *= n; vz *= n;
+  } else {
+    const k0 = -1.5 * h2;
+    for (let n = 0; n < MAX_STEPS; n++) {
+      const r2 = x * x + y * y + z * z;
+      if (r2 < 1) { escaped = false; break; }               // swallowed by the horizon
+      const r = Math.sqrt(r2);
+      if (r > 16 && x * vx + y * vy + z * vz > 0) break;    // flying away: done
+      let dt = 0.05 * r * (r < 3.33 ? r * 0.3 : 1);         // small steps near the hole
+      if (dt < 0.02) dt = 0.02;
+      const k = k0 / (r2 * r2 * r) * dt;                     // gravity bends the ray
+      vx += x * k; vy += y * k; vz += z * k;
+      const vn = 1 / Math.sqrt(vx * vx + vy * vy + vz * vz);
+      vx *= vn; vy *= vn; vz *= vn;
+      const nx = x + vx * dt, ny = y + vy * dt, nz = z + vz * dt;
+      if (y * ny < 0) {                                       // the ray crosses the disk plane
+        const f = y / (y - ny), qx = x + (nx - x) * f, qz = z + (nz - z) * f, rr = Math.sqrt(qx * qx + qz * qz);
+        if (rr > R_ISCO && rr < REVEAL) {
+          const T0 = 1.55 * Math.pow(R_ISCO / rr, 0.75);     // hotter towards the centre
+          const v = Math.min(0.62, Math.sqrt(0.5 / (rr - 1))), gam = 1 / Math.sqrt(1 - v * v);
+          let dop = 1 / (gam * (1 + v * (-qz * vx + qx * vz) / rr));   // relativistic Doppler beaming
+          dop = clamp(dop, 0.5, 1.9);
+          const Tl = T0 * Math.sqrt(1 - 1 / rr);             // gravitational redshift
+          const Te = Tl * Math.pow(dop, 0.9);                // colour temperature
+          const ph = Math.atan2(qz, qx) - 2.6 / (rr * Math.sqrt(rr)) * T;   // the disk rotates, faster inside
+          let tex = 0.62 + 0.26 * Math.sin(3 * ph + 1.9 * rr) + 0.14 * Math.sin(8 * ph - 2.4 * rr + 1.3) + 0.08 * Math.sin(rr * 6.5);
+          if (tex < 0.15) tex = 0.15;
+          const edge = smooth((rr - R_ISCO) / 0.55) * (1 - smooth((rr - (R_DISK - 3.5)) / 3.5));
+          const shock = REVEAL < R_DISK ? 2.5 * Math.exp(-Math.pow((rr - REVEAL) / 0.8, 2)) : 0;   // the ignition wave
+          const I = 2.6 * Math.pow(Tl, 2.2) * Math.pow(dop, 1.6) * tex * (1 + shock);   // beaming: the approaching side blazes
+          heat(Te);
+          const a = Math.min(0.95, 0.3 + 0.55 * T0) * edge;
+          cr += tr * a * I * HR; cg += tr * a * I * HG; cb += tr * a * I * HB;
+          tr *= 1 - a;
+          if (tr < 0.02) { escaped = false; break; }
+        }
+      }
+      x = nx; y = ny; z = nz;
+    }
+  }
+  if (escaped) background(vx, vy, vz, tr);
+  else { STB = 0; NR = 0; NG = 0; NB = 0; }
+  SR = cr; SG = cg; SB = cb;
+}
+
+// ===== the screen: a grid of characters =====
+const stage = document.getElementById("stage");
+const cv = document.getElementById("main"), ctx = cv.getContext("2d");
+const gv = document.getElementById("glow"), gctx = gv.getContext("2d");
+let W = 1, H = 1, CW = 1, CH = 1, cols = START_COLS, rows = 1;
+let chars, colr, RU, RV;
+
+function layout() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const r = stage.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (w !== W || h !== H) { W = w; H = h; cv.width = W; cv.height = H; gv.width = Math.max(1, W >> 2); gv.height = Math.max(1, H >> 2); }
+  CW = W / cols; CH = CW * 2; rows = Math.ceil(H / CH);
+  chars = new Array(cols * rows).fill("");
+  colr = new Uint8ClampedArray(cols * rows * 3);
+  RU = new Float32Array(cols * rows); RV = new Float32Array(cols * rows);   // where each ray points on screen
+  for (let iy = 0; iy < rows; iy++) for (let ix = 0; ix < cols; ix++) {
+    RU[iy * cols + ix] = ((ix + 0.5) * CW - W / 2) / (H / 2) * TAN_Y;
+    RV[iy * cols + ix] = -((iy + 0.5) * CH - H / 2) / (H / 2) * TAN_Y;
+  }
+}
+
+// ===== camera and interaction =====
+let dragAz = 0, dragEl = 0, zoom = 1, idle = 0, camAz = 0, camEl = 0, camR = R_CAM;
+let paused = false, hud = SHOW_HUD, dragging = false, lastX = 0, lastY = 0;
+
+stage.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; stage.classList.add("drag"); stage.setPointerCapture(e.pointerId); });
+stage.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  dragAz -= (e.clientX - lastX) * 0.006; dragEl += (e.clientY - lastY) * 0.004;
+  lastX = e.clientX; lastY = e.clientY; idle = 0;
+});
+const endDrag = () => { dragging = false; stage.classList.remove("drag"); };
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", endDrag);
+stage.addEventListener("wheel", e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.001), 0.8, 2.3); idle = 0; }, { passive: false });
+function restart() { T = 0; dragAz = 0; dragEl = 0; zoom = 1; }
+stage.addEventListener("dblclick", restart);
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); paused = !paused; }
+  else if (e.key === "r" || e.key === "R") restart();
+  else if (e.key === "h" || e.key === "H") hud = !hud;
+  else if (e.key === "f" || e.key === "F") { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen(); }
+});
+window.addEventListener("resize", layout);
+
+// ===== render one frame =====
+function render() {
+  // intro: the camera glides in and the disk ignites from the inside out
+  const intro = smooth(T / 9);
+  camR = lerp(75, R_CAM, 1 - Math.pow(1 - intro, 3)) * zoom;
+  REVEAL = T < 6 ? lerp(R_ISCO, R_DISK + 0.01, smooth((T - 1.2) / 4.3)) : R_DISK + 0.01;
+  const fade = smooth(T / 1.8);
+  camAz = 0.08 * T + dragAz;
+  camEl = clamp(0.15 + 0.09 * Math.sin(0.11 * T + 0.6) + dragEl, 0.02, 1.25);
+  const ce = Math.cos(camEl), px = camR * ce * Math.sin(camAz), py = camR * Math.sin(camEl), pz = camR * ce * Math.cos(camAz);
+  const fx = -px / camR, fy = -py / camR, fz = -pz / camR;   // look at the hole
+  let rx = -fz, rz = fx;
+  const rl = 1 / Math.sqrt(rx * rx + rz * rz); rx *= rl; rz *= rl;
+  const ux0 = -rz * fy, uy0 = rz * fx - rx * fz, uz0 = rx * fy;
+  const roll = 0.035 * Math.sin(0.17 * T), cr0 = Math.cos(roll), sr0 = Math.sin(roll);
+  const Rx = rx * cr0 + ux0 * sr0, Ry = uy0 * sr0, Rz = rz * cr0 + uz0 * sr0;
+  const Ux = -rx * sr0 + ux0 * cr0, Uy = uy0 * cr0, Uz = -rz * sr0 + uz0 * cr0;
+  chars.fill("");
+  for (let iy = 0; iy < rows; iy++) for (let ix = 0; ix < cols; ix++) {
+    const i = iy * cols + ix, u = RU[i], v = RV[i];
+    let dx = fx + u * Rx + v * Ux, dy = fy + u * Ry + v * Uy, dz = fz + u * Rz + v * Uz;
+    const il = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz);
+    shade(px, py, pz, dx * il, dy * il, dz * il);
+    const L = 0.2126 * SR + 0.7152 * SG + 0.0722 * SB, vis = (1 - Math.exp(-EXPOSURE * L)) * fade;
+    const d = BAYER[(iy & 3) * 4 + (ix & 3)];
+    let ch = "", r, g, b, kb;
+    if (STB > 0.12 && vis < 0.25) {                         // a star
+      ch = STB > 0.72 ? "*" : STB > 0.45 ? "+" : STB > 0.25 ? ":" : ".";
+      r = STR; g = STG; b = STBL; kb = (0.35 + 0.65 * STB) * fade;
+    } else if (vis > 0.02) {                                // the glowing disk
+      const idx = Math.floor(vis * (GLYPHS.length - 1) + 0.5 + d * 0.9);
+      if (idx <= 0) continue;
+      ch = GLYPHS[Math.min(idx, GLYPHS.length - 1)];
+      const mx = Math.max(SR, SG, SB, 1e-6);
+      r = SR / mx; g = SG / mx; b = SB / mx;
+      const white = clamp((L - 2) / 6) * 0.6;               // the hottest gas burns white
+      r += (1 - r) * white; g += (1 - g) * white; b += (1 - b) * white;
+      kb = 0.25 + 0.75 * Math.pow(vis, 0.55);
+    } else {                                                // faint nebula dust
+      const nl = 0.2126 * NR + 0.7152 * NG + 0.0722 * NB, nv = clamp(nl * 5.5) * fade;
+      const idx = Math.floor(nv * (NEBG.length - 1) + 0.5 + d * 0.8);
+      if (idx <= 0) continue;
+      ch = NEBG[Math.min(idx, NEBG.length - 1)];
+      const mx = Math.max(NR, NG, NB, 1e-6);
+      r = NR / mx; g = NG / mx; b = NB / mx; kb = 0.2 + 0.5 * nv;
+    }
+    chars[i] = ch;
+    colr[i * 3] = r * kb * 255; colr[i * 3 + 1] = g * kb * 255; colr[i * 3 + 2] = b * kb * 255;
+  }
+  if (hud) drawHud(fade);
+}
+
+// small caption, written into the same character grid
+function text(cx, row, str, rgb, k) {
+  for (let j = 0; j < str.length; j++) {
+    const x = cx + j;
+    if (x < 0 || x >= cols || row < 0 || row >= rows) continue;
+    const i = row * cols + x;
+    if (str[j] === " ") { chars[i] = ""; continue; }          // spaces clear the sky behind the caption
+    chars[i] = str[j]; colr[i * 3] = rgb[0] * k * 255; colr[i * 3 + 1] = rgb[1] * k * 255; colr[i * 3 + 2] = rgb[2] * k * 255;
+  }
+}
+function drawHud(fade) {
+  const k = smooth((T - 2.5) / 2) * fade;
+  if (k <= 0) return;
+  text(3, rows - 4, TITLE.split("").join(" "), [0.85, 0.9, 1], 0.8 * k);
+  const deg = (camEl * 180 / Math.PI).toFixed(1);
+  const line = "r " + camR.toFixed(1) + " rs   incl " + deg + " deg   rays " + (cols * rows).toLocaleString("en-US") + "   " + ms.toFixed(0) + " ms" + (paused ? "   PAUSED" : "");
+  text(3, rows - 3, line, [0.55, 0.62, 0.8], 0.6 * k);
+  text(3, rows - 2, "drag to orbit  /  wheel to zoom  /  space to pause", [0.45, 0.5, 0.65], 0.45 * k);
+}
+
+function paint() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = (CW * 1.7) + "px " + FONT;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  let prev = "";
+  for (let i = 0; i < chars.length; i++) {
+    if (!chars[i]) continue;
+    const fs = "rgb(" + (colr[i * 3] | 0) + "," + (colr[i * 3 + 1] | 0) + "," + (colr[i * 3 + 2] | 0) + ")";
+    if (fs !== prev) { ctx.fillStyle = fs; prev = fs; }
+    ctx.fillText(chars[i], ((i % cols) + 0.5) * CW, (Math.floor(i / cols) + 0.5) * CH);
+  }
+  gctx.clearRect(0, 0, gv.width, gv.height);              // bloom: a quarter-size copy, blurred by CSS
+  gctx.drawImage(cv, 0, 0, gv.width, gv.height);
+}
+
+// ===== clock, and a resolution that adapts to your machine =====
+let last = performance.now(), ms = 16, sinceChange = 0;
+const freeze = new URLSearchParams(location.search).get("t");   // ?t=20 freezes the page at 20 s
+if (freeze !== null && !isNaN(parseFloat(freeze))) { T = parseFloat(freeze); paused = true; }
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  if (!paused) { T += dt; idle += dt; }
+  if (idle > 5 && !dragging) { dragAz *= 0.985; dragEl *= 0.985; }   // drift back to the cinematic path
+  const t0 = performance.now();
+  render();
+  paint();
+  ms = lerp(ms, performance.now() - t0, 0.1);
+  if (++sinceChange > 50 && !paused) {
+    if (ms > 26 && cols > COLS_MIN) { cols = Math.max(COLS_MIN, Math.round(cols * 0.88)); layout(); sinceChange = 0; }
+    else if (ms < 11 && cols < COLS_MAX) { cols = Math.min(COLS_MAX, Math.round(cols * 1.1)); layout(); sinceChange = 0; }
+  }
+  requestAnimationFrame(frame);
+}
+
+layout();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
