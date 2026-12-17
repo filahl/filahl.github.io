@@ -519,8 +519,8 @@
   // ==== Šifrovaná ntfy témata ====
   // Témata nejsou v kódu v čitelné podobě. Jsou zašifrovaná (AES-GCM) klíčem
   // odvozeným z PINu (PBKDF2). Nový blob vygeneruješ skriptem zasifruj.mjs.
-  const BLOB = "0htKOpC1ExwOTDqXNPnpar3J30Lx1TbmVrgkpp6R6QPs3SiinAI4/kd/m9J0EI7D/MdEw2mu6gtDbytwTMSPwPn+54Qhf512Hq8SDJExlUxZAm7W5UjcZP+ZIC1f5+QIt66XjRp27gtuaf7bt9opQ20q8aZm";
-  const PBKDF2_ITER = 600000;
+const BLOB = "TgrSdTV5KbfUyHFhAKS4gUxEpOjNpeYz6FadHzDQ28ROuEy6kFPmJHUMqq2AV4+/bVgwGc5G1aZwsuUqhl2YwMQMdxencFTn+gY8psBk6gWnXd5tw90s1TUOoxQeaYAnI89a5vvc+836O/Kbt4lSwm//oc9Eab85GNuQr4VLSuL2iN+fqpvcSghcV94KCrc=";
+ const PBKDF2_ITER = 600000;
   const LS_PIN = "teplomer_pin";
 
   let urlPrikazy = "";
@@ -857,8 +857,8 @@
     if (spusteno) return;
     spusteno = true;
 
-    urlPrikazy = `https://ntfy.sh/${t.p}`;
-    urlOdesilaniSse = `https://ntfy.sh/${t.o}/sse`;
+urlPrikazy = t.p;
+   urlOdesilaniSse = `https://ntfy.sh/${t.o}/sse`;
     urlOdesilaniPoll = `https://ntfy.sh/${t.o}/json?poll=1&since=12h`;
 
     fetch(urlOdesilaniPoll)
