@@ -49,6 +49,7 @@ p{margin:0;min-height:1.5em}
 <div class="f">
   <label>Název<textarea id="title" rows="2" placeholder="Název písničky"></textarea></label>
   <label>Text písničky<textarea id="lyrics" rows="9" placeholder="Sem vlož text, zalomení řádků zůstane"></textarea></label>
+  <label>Text dole na druhém slidu<textarea id="cta" rows="2">Máš návrh na další písničku? Napiš ho do komentářů!</textarea></label>
   <label>Obrázek<input id="file" type="file" accept="image/*"></label>
   <fieldset><legend>Poměr každé části</legend>
     <label><input type="radio" name="r" value="3:4" checked>3:4 na výšku</label>
@@ -96,7 +97,8 @@ function render(preview){
   const wide=ratio==='4:3';
   const W=cv.width=wide?2880:2160, H=cv.height=wide?1080:1440;
   ctx.fillStyle=$('bg').value; ctx.fillRect(0,0,W,H);
-  const iw=pic?pic.width:1, ih=pic?pic.height:1, s=Math.min(W*$('size').value/100/iw,H*.88/ih);
+  const cta=$('cta').value.trim(), keep=H*(cta?.14:.06);
+  const iw=pic?pic.width:1, ih=pic?pic.height:1, s=Math.min(W*$('size').value/100/iw,(H-2*keep)/ih);
   const w=iw*s, h=ih*s, x=(W-w)/2, y=(H-h)/2;
   if(pic){ctx.imageSmoothingQuality='high';ctx.imageSmoothingEnabled=$('fx').value!=='pixel';ctx.drawImage(pic,x,y,w,h)}
   else if(preview){ctx.fillStyle='#e4e7eb';ctx.fillRect(x,y,w,h)}
@@ -106,7 +108,12 @@ function render(preview){
   ctx.fillStyle=t?$('ink').value:'#aab0b9';
   if(t||preview)block(t||'Název',x/2,TITLE,Math.round(H*.095),1.12,maxW,maxH);
   ctx.fillStyle=l?$('ink').value:'#aab0b9';
-  if(l||preview)block(l||'Text písničky',W-x/2,BODY,Math.round(H*.04),1.38,maxW,maxH);
+  if(l||preview)block(l||'Text písničky',W-x/2,BODY,Math.round(H*.04),1.38,maxW,H-2*keep);
+  if(cta){
+    ctx.fillStyle=$('ink').value; ctx.globalAlpha=.5; ctx.font='400 '+Math.round(H*.022)+'px Montserrat,system-ui,sans-serif';
+    const rows=wrap(cta,W/2-2*pad), lh=H*.031;
+    rows.forEach((row,i)=>ctx.fillText(row,W*.75,H-pad-(rows.length-i-.5)*lh));
+  }
 }
 async function makeFx(){
   if(!img)return;
@@ -146,7 +153,8 @@ async function makeFx(){
 async function draw(){
   try{await Promise.all([
     document.fonts.load('700 40px "League Spartan"',$('title').value||'Název'),
-    document.fonts.load('400 40px Montserrat',$('lyrics').value||'Text písničky')])}catch{}
+    document.fonts.load('400 40px Montserrat',$('lyrics').value||'Text písničky'),
+    document.fonts.load('600 40px Montserrat',$('cta').value||'a')])}catch{}
   render(true);
 }
 function half(i){
@@ -171,7 +179,7 @@ async function save(ids){
     $('msg').textContent='Hotovo.';
   }catch{$('msg').textContent='Stažení neproběhlo. Zkus části stáhnout po jedné.'}
 }
-$('title').oninput=$('lyrics').oninput=draw;
+$('title').oninput=$('lyrics').oninput=$('cta').oninput=draw;
 document.querySelectorAll('[name=r]').forEach(r=>r.onchange=()=>{
   ratio=r.value;
   document.querySelectorAll('.r').forEach(e=>e.textContent=ratio);
